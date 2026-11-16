@@ -1,0 +1,419 @@
+---
+title: "Tareas Johan D.Diaz"
+lang: es
+format:
+  html:
+    toc: false
+    theme: cosmo
+    code-fold: true
+    fig-width: 6
+    fig-height: 4
+    fontsize: 1.1rem
+    grid:
+      sidebar-width: 250px
+      body-width: 950px
+      margin-width: 250px
+      gutter-width: 1.5rem
+---
+<style>
+  main.content {
+    text-align: justify}
+</style>
+```{r}
+#| include: false
+
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(readxl)
+library(RColorBrewer)
+```
+## Ejercicios Propuestos 4_VA/Beta
+### Simulación y Visualización
+
+1.Genera muestras de diferentes tamaños desde 100 hasta 10000 de una distribución beta(2,5).
+```{r}
+#Parametros
+set.seed(123)
+alpha <- 2
+beta <- 5
+v <- c(100, 500, 1000, 5000, 10000)
+
+media_teo <- alpha / (alpha + beta)
+var_teo <- (alpha * beta) / ((alpha + beta)^2 * (alpha + beta + 1))
+
+```
+1.1.  Genera una gráfica de convergencia de la media muestral a la media teórica a medida que aumenta el tamaño de la muestra.
+```{r}
+medias <- sapply(v, function(n) {
+  m <- rbeta(n, shape1 = alpha, shape2 = beta)
+  mean(m)})
+
+res_media <- data.frame(n = v,
+  Media_muestral = medias,
+  Media_teorica = media_teo)
+
+res_media
+
+ggplot(res_media, aes(x = n, y = Media_muestral)) +
+  geom_line(color = "#00BFA5" , linewidth = 1) + geom_point(size = 3 , color = "#B2FFF6") + geom_hline(
+    yintercept = media_teo, color = "red",
+    linetype = "dashed" , linewidth = 1) +
+  labs(
+    title = "Convergencia de la media muestral",
+    x = "Tamaño de muestra", y = "Media muestral") +
+  theme_minimal()
+
+```
+1.2.  De manera análoga, genera una gráfica de convergencia de la varianza muestral a la varianza teórica a medida que aumenta el tamaño de la muestra.
+```{r}
+vars <- sapply(v, function(n) {
+  m <- rbeta(n, shape1 = alpha, shape2 = beta)
+  var(m)})
+
+res_var <- data.frame(
+  n = v,
+  Varianza_muestral = vars,
+  Varianza_teorica = var_teo)
+
+res_var
+
+ggplot(res_var, aes(x = n, y = Varianza_muestral)) +
+  geom_line(color = "#00BFA5", linewidth = 1) +
+  geom_point(size = 3, color = "#B2FFF6") +
+  geom_hline( yintercept = var_teo, color = "red", linetype = "dashed",
+    linewidth = 1) +
+  labs(
+    title = "Convergencia de la varianza muestral",
+    x = "Tamaño de muestra", y = "Varianza muestral") +
+  theme_minimal()
+
+```
+1.3.  Para el tamaño de muestra más grande, genera un histograma de la muestra junto con la curva de la PDF teórica superpuesta.
+```{r}
+#Parametro
+set.seed(123)
+
+m_beta <- rbeta(10000, shape1 = alpha, shape2 = beta)
+
+ggplot(data.frame(x = m_beta), aes(x = x)) +
+  geom_histogram(aes(y = after_stat(density)),
+    bins = 40, fill = "#00BFA5", color = "black") +
+  stat_function(fun = dbeta,
+    args = list(shape1 = alpha, shape2 = beta),
+    color = "red", linewidth = 1) +
+  labs(
+    title = "Distribución beta(2,5)",
+    x = "Valores", y = "Densidad") +
+  theme_minimal()
+
+```
+### Teorema Central del Límite
+
+2.Para diferentes tamaños de muestra verifica el Teorema Central del Límite (TCL) utilizando la distribución beta(2,5).
+```{r}
+#Parametros
+set.seed(123)
+alpha <- 2
+beta <- 5
+v <- c(5, 15, 30, 50, 100)
+sim <- 1000
+
+media_pob <- alpha / (alpha + beta)
+var_pob <- (alpha * beta) /((alpha + beta)^2 * (alpha + beta + 1))
+
+res_tcl <- list()
+
+for (n in v) {
+  medias <- replicate(sim, {
+    m <- rbeta(n, shape1 = alpha, shape2 = beta)
+    mean(m)})
+
+  res_tcl[[as.character(n)]] <- data.frame(
+    media = medias,
+    n = paste("n =", n))}
+
+df_tcl <- do.call(rbind, res_tcl)
+
+df_tcl$n <- factor(df_tcl$n, levels = paste("n =", v))
+
+df_normal <- do.call(rbind, lapply(v, function(n) {
+  x <- seq(media_pob - 4 * sqrt(var_pob / n),
+    media_pob + 4 * sqrt(var_pob / n),
+    length.out = 200)
+
+  data.frame(x = x, densidad = dnorm(x,
+      mean = media_pob, sd = sqrt(var_pob / n)),
+    n = paste("n =", n))}))
+
+df_normal$n <- factor(df_normal$n,
+  levels = paste("n =", v))
+
+ggplot(df_tcl, aes(x = media)) +
+  geom_histogram(aes(y = after_stat(density)),
+    bins = 30, fill = "#B2FFF6", color = "black") +
+  geom_line(data = df_normal,aes(x = x, y = densidad),
+    color = "red",linewidth = 1.2) +
+  facet_wrap(~n, scales = "free") +
+  labs(
+    title = "Teorema Central del Límite - Distribución Beta(2,5)",
+    x = "Media muestral", y = "Densidad") +
+  theme_minimal()
+
+```
+## Ejercicios propuestos 4_VA/Distribución F
+
+1.Por medio de simulación numérica (es decir, generando muestras aleatorias de una distribución F con diferentes parámetros, mostrando el histograma de densidad de las muestras y comparándolo con la PDF teórica correspondiente), verifique las siguientes propiedades:
+
+- a)  Si Xt(n) entonces X2F(1,n).
+```{r}
+#Parametros
+set.seed(123)
+nsim <- 10000
+gl <- 10
+
+x <- rt(nsim, df = gl)
+x2 <- x^2
+
+y <- rf(nsim, df1 = 1, df2 = gl)
+
+df_com <- data.frame(
+  valor = c(x2, y),
+  distribucion = rep(c("Cuadrado de t(10)", "F(1,10)"),
+    each = nsim))
+
+ggplot(df_com, aes(x = valor)) +
+  geom_histogram(aes(y = after_stat(density)),
+    bins = 10, fill = "#00BFA5", color = "black") +
+  facet_wrap(~distribucion, scales = "free") +
+  labs(
+    title = "Comparación entre t(10)^2 y F(1,10)",
+    x = "Valores", y = "Densidad") +
+  theme_minimal()
+
+```
+- b)  Si XF(a,b) entonces 1XF(b,a).
+
+- c)  Si X2(a) y Y2(b) son independientes, entonces X/aY/bF(a,b).
+
+
+## Ejercicios propuestos 4_VA/Distribución T student
+
+1.Genera muestras aleatorias de tamaño 100, 300 y 1000 de una distribución t de Student con 5 grados de libertad. Para cada muestra:
+
+1.1. Calcula la media y varianza muestral; y compara con los valores teóricos.
+
+1.2. Para la muestra de mayor tamaño, realiza un histograma, superpone la función de densidad teórica de la variable aleatoria t(5) y la función de densidad de una normal estándar.
+
+2.Si XN(0,1) y Y2(n) son dos variables aleatorias independientes, entonces la variable aleatoria:
+
+
+T=XY/nt(n)
+
+
+3.Genera una muestra aleatoria de de tamaño 1000 para XN(0,1) y Y2(10). Calcula la variable aleatoria T y compara su histograma con la función de densidad teórica de t(10).
+
+
+4.Sean X1,X2,,Xn variables aleatorias independientes e idénticamente distribuidas como N(,2). Entonces la variable aleatoria:
+
+
+T=X-S/nt(n-1)
+
+en donde X=1ni=1nXi y S2=1n-1i=1n(Xi-X)2.
+
+
+5.Genera 1000 muestras aleatorias de tamaño 50 de una distribución normal estándar. Para cada muestra calcula la media muestral y la desviación estándar muestral. Luego calcula la variable aleatoria T y compara su histograma con la función de densidad teórica de t(49).
+
+
+## Ejercicios propuestos 4_VA/Distribución Exponencial
+
+1.Genera una simulación con tamaños de muestra de 10, 50, 100, 500 y 1000 observaciones de una distribución exponencial con =0.8. Para cada tamaño de muestra:
+
+1.1.  Calcula la media, varianza y mediana muestral.
+
+1.2.  Compara estos estadísticos con los valores teóricos.
+
+1.3.  Gráfica la distribución de las muestras junto con la densidad teórica.
+
+
+## Ejercicios Propuestos 4_VA/Distribución Gamma
+### Simulación y Teorema Central del Límite
+
+1.Genera 1000 muestras de tamaños n=5,10,20,30,50,100 de una distribución gamma(=2.5,=1.8).
+
+2.Calcula la media muestral para cada muestra y compárala con la media teórica.
+
+3.Calcula la varianza de las medias muestrales y compárala con la varianza teórica dividida por n.
+
+4.Gráfica los histogramas de las medias muestrales y superpone la distribución normal teórica según el TCL.
+
+**Proposición** 
+1.Sean $X_1, \dots, X_n$ variables aleatorias independientes e idénticamente distribuidas con distribución exponencial exp(). Entonces, la suma Y=i=1nXi sigue una distribución gamma gamma(n,).
+
+1.1 Simula 1000 sumas de n=5 variables aleatorias exp(=1.5).
+
+1.2. Grafica el histograma de las sumas y superpone la densidad teórica de gamma(5,1.5).
+
+1.3. Repite el ejercicio para n=10 y n=20 y observa cómo cambia la forma de la distribución.
+
+
+## Ejercicios propuestos 4_VA/Uniformes continuas
+### Análisis de Tiempo de Carga
+
+1.El tiempo de carga de una página web sigue una distribución uniforme entre 2 y 8 segundos.
+
+1.1.  Crear un histograma de los tiempos de carga simulados (n=1000) y superponer la densidad teórica.
+
+1.2.  Cuál es el percentil 75 de los tiempos de carga?
+
+1.3.  ¿Cuál es la probabilidad de que una página cargue en menos de 4 segundos?
+
+
+```{r}
+n <- 1000
+data_time <- tibble(Muestra= 1:n, Tiempo = runif(n, min=2,8))
+q75_muestral <- quantile(data_time$Tiempo, probs = 0.75)
+q75_teorico <- qunif(0.75, 2, 8)
+
+ggplot(data_time)+
+  geom_histogram(aes(x = Tiempo, y = after_stat(density)), fill = "#852AAA", color ="black", boundary = 2, binwidth = 0.2)+
+  geom_vline(xintercept = q75_muestral, color = "green", linewidth = 1, linetype = "dashed") +
+  geom_vline(xintercept = q75_teorico, color = "gold", linewidth = 1, linetype = "dashed") +
+  geom_hline(yintercept = 1/6, color = "red", linewidth = 1, linetype = "dashed")+
+  labs(title = "Distribución de tiempo de carga",
+       x = "Tiempo (s)",
+       y = "Densidad",
+       caption = "Línea roja: Densidad teórica | Verde: Percentil 75 muestral | Amarilla: Percentil 75 teórico") +
+  theme_bw()
+```
+
+```{r}
+cat("Percentil 75 muestral:", round(q75_muestral, 4), "segundos\n")
+cat("Percentil 75 teorico:", round(q75_teorico, 4), "segundos\n")
+cat("P(X<4)=", punif(4, 2,8))
+```
+
+### Verificación del TCL con Distribución Asimétrica
+
+2.Crear una distribución uniforme "truncada" y verificar el TCL.
+
+2.1.  Generar muestras de unif(0,1) pero solo conservar valores \> 0.3 (esto creará una distribución sesgada)
+
+```{r}
+n <- 1500
+data_truncado <- tibble(Muestra = runif(n)) |> filter(Muestra >=0.3)
+ggplot(data_truncado)+
+  geom_histogram(aes(x = Muestra), fill = "#852AAA", color ="black", boundary = 0.3, binwidth = 0.05)+
+  # geom_vline(xintercept = q75_muestral, color = "green", linewidth = 1, linetype = "dashed") +
+  # geom_vline(xintercept = q75_teorico, color = "gold", linewidth = 1, linetype = "dashed") +
+  # geom_hline(yintercept = 1/6, color = "red", linewidth = 1, linetype = "dashed")+
+  # labs(title = "Distribución de tiempo de carga",
+  #      x = "Tiempo (s)",
+  #      y = "Densidad",
+  #      caption = "Línea roja: Densidad teórica | Verde: Percentil 75 muestral | Amarilla: Percentil 75 teórico") +
+  theme_bw()
+```
+
+2.2.  Para tamaños de muestra n = c(5, 15, 30, 60, 120):
+
+    - a) Generar 800 medias muestrales de cada tamaño
+    - b) Crear histogramas mostrando la normalización
+    - c) Calcular skewness y kurtosis de las distribuciones de medias
+    
+```{r tcl-simexr}
+# Parámetros de la distribución uniforme
+a_tcl <- 0
+b_tcl <- 1
+media_poblacional <- (a_tcl + b_tcl) / 2
+varianza_poblacional <- (b_tcl - a_tcl)^2 / 12
+
+
+# Diferentes tamaños de muestra
+tamaños_muestra <- c(5, 15, 30, 60, 120)
+num_muestras <- 800  # Número de medias muestrales a generar
+
+funcion_truncar <- function(n, a, b){
+  muestra <- runif(n, min =a, max=b)
+  muestra_truncada <- muestra[muestra>=0.3]
+  media_truncada <- mean(muestra_truncada)
+
+
+# Función para generar medias muestrales
+generar_medias <- function(n, num_sim, a, b) {
+  medias <- replicate(num_sim, funcion_truncar(n, a, b))
+  return(medias)}
+
+
+# Generar medias para cada tamaño de muestra
+resultados_tcl <- list()
+for (i in seq_along(tamaños_muestra)) {
+  n <- tamaños_muestra[i]
+  medias <- generar_medias(n, num_muestras, a_tcl, b_tcl)
+    resultados_tcl[[i]] <- data.frame(
+    medias = medias,
+    n = n,
+    varianza_teorica_media = varianza_poblacional / n,
+    desv_std_teorica_media = sqrt(varianza_poblacional / n))}
+
+
+# Combinar resultados
+df_tcl <- do.call(rbind, resultados_tcl)
+df_tclnfactor<-factor(paste("n=",dftcln), levels = paste("n =", tamaños_muestra))
+```
+
+### Visualización de la normalización
+
+```{r tcl-exr}
+# Crear datos para las curvas normales teóricas
+df_normal_teorica <- data.frame()
+x_range <- seq(media_poblacional - 4*sqrt(varianza_poblacional/5), media_poblacional + 4*sqrt(varianza_poblacional/5), length.out = 200)
+for (n in tamaños_muestra) {
+  df_temp <- data.frame(
+    x = x_range,
+    y = dnorm(x_range, mean = media_poblacional, sd = sqrt(varianza_poblacional/n)),
+    n_factor = paste("n =", n))
+  df_normal_teorica <- rbind(df_normal_teorica, df_temp)}
+
+df_normal_teoricanfactor<-factor(dfnormalteorican_factor, levels = levels(df_tcl$n_factor))
+
+
+# Gráfico de histogramas para diferentes tamaños de muestra
+ggplot(df_tcl, aes(x = medias)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 30, 
+                 fill = "lightblue", color = "black", alpha = 0.7) +
+#  geom_vline(xintercept = media_poblacional, color = "red", size = 1, linetype = "dashed") +
+# Superponer curva normal teórica
+  #geom_line(data = df_normal_teorica, aes(x = x, y = y), 
+  #          color = "red", linewidth = 1, alpha = 0.65) +
+  facet_wrap(~n_factor, scales = "free_y", ncol = 3) +
+  labs(title = "Teorema Central del Límite - Distribución de Medias Muestrales",
+       subtitle = "Distribución U(0,10) con diferentes tamaños de muestra",
+       x = "Media muestral",
+       y = "Densidad") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5))
+```    
+
+
+2.3.  ¿A partir de qué tamaño de muestra la distribución de medias se ve aproximadamente normal?
+
+
+### Simulación de Monte Carlo
+
+3.Usar simulación Monte Carlo para estimar  usando distribución uniforme.
+
+```{r}
+N <- 100000
+data_montecarlo <- tibble(x = runif(N), y= runif(N))
+data_montecarlo <- data_montecarlo |>  mutate(Tipo = if_else(x^2+y^2<=1, "in", "out"))
+pi_aprox <- sum(data_montecarlo$Tipo == "in")*4/N
+data_circle <- tibble(x=seq(0,1, length.out=100), y = sqrt(1-x^2))
+
+ggplot(data_montecarlo)+
+  geom_point(aes(x,y, color = Tipo), size= 0.85)+
+  scale_color_manual(values = c("steelblue2", "firebrick3"))+
+  geom_line(data= data_circle, aes(x,y), linewidth=0.9)+
+  annotate("text", x =0.5, y=0.5, label = paste0("π≈", round(pi_aprox,4)), size=8)+
+  coord_fixed()+
+  theme_minimal()
