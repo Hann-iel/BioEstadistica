@@ -713,4 +713,15 @@ com <- data.frame(Valor = val,
 
 com
 
+library(ggplot2)
+ggplot(com, aes(x = factor(Valor))) +
+  geom_col(aes(y = Observada),
+    fill = "lightblue", color = "black",width = 0.4) +
+  geom_point(aes(y = Teorica), color = "red", size = 3) +
+  labs(
+    title = "Distribución uniforme discreta",
+    x = "Valores posibles", y = "Frecuencia",
+    caption = "Barras: frecuencia observada | Puntos: frecuencia teórica") +
+  theme_minimal()
+
 ```
