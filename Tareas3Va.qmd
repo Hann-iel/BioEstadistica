@@ -1,0 +1,716 @@
+---
+title: "Tareas Johan D.Diaz"
+lang: es
+format:
+  html:
+    toc: false
+    theme: cosmo
+    code-fold: true
+    fig-width: 6
+    fig-height: 4
+    fontsize: 1.1rem
+    grid:
+      sidebar-width: 250px
+      body-width: 950px
+      margin-width: 250px
+      gutter-width: 1.5rem
+---
+<style>
+  main.content {
+    text-align: justify}
+</style>
+```{r}
+#| include: false
+
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(readxl)
+library(RColorBrewer)
+```
+## Ejercicios Propuestos 3_VA/Bernoulli Binomial
+### Ejercicios de Bernoulli:
+
+1.Una máquina produce piezas defectuosas con probabilidad 0.02. Si se define éxito como "pieza defectuosa":
+
+-a)  ¿Cuál es la probabilidad de obtener una pieza no defectuosa?
+```{r}
+#Parametro
+p <- 0.02  
+
+p_no_def <- 1 - p
+cat("La probabilidad de obtener una pieza no defectuosa es", p_no_def)
+
+```
+-b)  Calcule la media y varianza de esta distribución
+```{r}
+media = p
+varianza = p * (1 - p)
+
+cat("Media:", media, "\n")      
+cat("Varianza:", varianza, "\n")
+
+```
+-c)  Si se inspeccionan 10 piezas independientemente, ¿cuál es la probabilidad de encontrar exactamente 2 defectuosas?
+```{r}
+probex2 <- dbinom(x = 2, size = 10, prob = p)
+cat("La probabilidad de encontrar exactamente 2 defectuosas es", probex2)
+
+```
+2.En un examen de opción múltiple con 4 opciones por pregunta, un estudiante responde al azar:
+
+-a)  Modele como Bernoulli la respuesta a una pregunta
+```{r}
+#Parametro
+n_op = 4
+
+p = 1 / n_op
+cat("Modelo Bernoulli X ~ Bernoulli(p =", p, ")\n")
+
+```
+-b)  ¿Cuál es la probabilidad de acertar?
+```{r}
+acertar = p
+cat ("La probabilidad de acertar es" , acertar)
+
+```
+-c)  Calcule los parámetros estadísticos
+```{r}
+media = p
+varianza = p * (1 - p)
+DE = sqrt(varianza)
+
+cat("Media (Esperanza):", media, "\n")              
+cat("Varianza:", varianza, "\n")                   
+cat("Desviación Estándar:", DE, "\n")
+
+```
+3.Se lanza una moneda 15 veces:
+
+-a) ¿Cuál es la probabilidad de obtener exactamente 8 caras? 
+```{r}
+# Parámetros
+n_m = 15
+p_xm = 0.5
+
+prob_8 = dbinom(x = 8, size = n_m, prob = p_xm)
+cat("La probabilidad de obtener exactamnete 8 caras en los 15 lanzamientos es" , prob_8)
+
+```
+-b) ¿Cuál es la probabilidad de obtener al menos 12 caras? 
+```{r}
+prob_am_12 = 1 - pbinom(q = 11, size = n_m, prob = p_xm)
+cat("La probabilidad de obtener al menos 12 caras en los 15 lanzamientos es" , prob_am_12)
+
+```
+-c) Calcule la media y desviación estándar
+```{r}
+media_m = n_m * p_xm
+var_m = n_m * p_xm * (1 - p_xm)
+DE_m = sqrt(var_m)
+
+cat("Media:", media_m, "\n")
+cat("Varianza:", var_m, "\n")
+cat("Desviación estándar:", round(DE_m, 4), "\n")
+
+```
+4.Un medicamento tiene efectividad del 85%. Se administra a 20 pacientes: 
+
+-a) ¿Cuál es la probabilidad de que se curen exactamente 18 pacientes? 
+```{r}
+# Parámetros
+n_paci = 20
+p_cr = 0.85
+
+p_cr18 = dbinom(18, n_paci, p_cr)
+cat("La probabilidad de que se curen exactamente 18 de los 20 pacientes es" , p_cr18)
+
+```
+- b) ¿Cuál es la probabilidad de que se curen entre 15 y 19 pacientes? 
+```{r}
+p_cr15a19 = pbinom(19, n_paci, p_cr) -
+                 pbinom(14, n_paci, p_cr)
+cat("La probabilidad de que se curen entre 15 y 19 de los 20 pacientes es" , p_cr15a19)
+
+```
+- c) ¿Cuántos pacientes se espera que se curen?
+```{r}
+esp = n_paci * p_cr
+cat("Con la efectividad de 85% del medicamento se espera que se curen" , esp , "pacientes de los 20.")
+
+```
+5.Demostrar el siguiente teorema y verificarlo mediante simulación.
+
+Sean X y Y dos variables aleatorias independientes con distribución bin(n,p), y bin(m,p), respectivamente. Entonces la variable X+Y tiene distribución bin(n+m,p).
+```{r}
+
+```
+## Ejercicios Propuestos 3_VA/Binomial Negativa
+
+1.Implemente una función que tome como parámetros (r,p,nsim) y devuelva un gráfico comparativo entre la suma de geométricas y la binomial negativa.
+```{r}
+# Función para comparar las distribuciones
+comparar_geom_nb = function(r, p, nsim) {
+
+  # Generar r variables geométricas independientes
+  geom_sum = replicate(nsim, sum(rgeom(r, prob = p)))
+
+  # Generar una binomial negativa
+  bin_neg = rnbinom(nsim, size = r, prob = p)
+
+  # Organizar los resultados
+  resultados = data.frame(
+    valores = c(geom_sum, bin_neg),
+    distribucion = rep(c("Suma de geométricas",
+                         "Binomial negativa"),
+                       each = nsim)
+  )
+
+  # Graficar
+  library(ggplot2)
+
+  ggplot(resultados, aes(x = valores, fill = distribucion)) +
+    geom_histogram(
+      aes(y = after_stat(density)),
+      position = "identity",
+      alpha = 0.5,
+      bins = 30
+    ) +
+    labs(
+      title = "Suma de geométricas vs Binomial negativa",
+      x = "Número de fracasos",
+      y = "Densidad",
+      fill = "Distribución"
+    ) +
+    theme_bw()
+}
+
+# Ejecutar la función
+comparar_geom_nb(r = 5, p = 0.4, nsim = 1000)
+
+```
+2.Un jugador de baloncesto tiene 70% de efectividad en tiros libres. En una sesión de entrenamiento quiere anotar 8 tiros libres consecutivos exitosos.
+
+-a)  Modele el problema usando la proposición de suma de geométricas
+```{r}
+# Parámetros
+r = 8
+p = 0.70
+
+fallos = rnbinom(1000, size = r, prob = p)
+head(fallos)
+
+```
+-b)  Calcule el número esperado de tiros fallados
+```{r}
+f_esp = r * (1 - p) / p
+cat("El número esperado de tiros fallados es" , f_esp)
+```
+-c)  Simule 1000 sesiones de entrenamiento y compare con el valor teórico
+```{r}
+# Parámetros
+r = 8
+p = 0.70
+nsim = 1000
+
+# Simular sesiones
+sesiones = rnbinom(nsim, size = r, prob = p)
+
+# Media simulada
+media_simulada = mean(sesiones)
+
+# Media teórica
+media_teorica = r * (1 - p) / p
+
+cat("Media simulada:", media_simulada, "\n")
+cat("Media teórica:", media_teorica, "\n")
+
+# Gráfica
+hist(sesiones,
+     breaks = 20,
+     main = "Tiros fallados en 1000 sesiones",
+     xlab = "Número de tiros fallados",
+     probability = TRUE)
+
+abline(v = media_teorica, col = "red",
+       lwd = 2, lty = 2)
+
+```
+3.Un laboratorio está desarrollando un nuevo medicamento. Las pruebas tienen 30% de probabilidad de ser exitosas. Necesitan 4 pruebas exitosas para continuar con la siguiente fase.
+
+-a)  ¿Cuál es la probabilidad de tener exactamente 12 pruebas fallidas?
+```{r}
+# Parámetros
+p_ex = 0.30
+r_pex = 4
+costo = 10000
+
+prob_ex12 = dnbinom(x = 12, size = r_pex, prob = p_ex)
+cat("La probabilidad de tener exactamente 12 pruebas fallidas es" , prob_ex12)
+
+```
+-b)  ¿Cuál es la probabilidad de necesitar más de 20 pruebas fallidas?
+```{r}
+prob_m20 = pnbinom(q = 20, size = r_pex, prob = p_ex, lower.tail = FALSE)
+
+cat("La probabilidad de necesitar más de 20 pruebas fallidas es" , prob_m20)
+
+```
+-c)  Si el costo de cada prueba es $10,000, ¿cuál es el costo esperado en pruebas fallidas?
+```{r}
+f_esp = r_pex * (1 - p_ex) / p_ex
+
+cost_esp = f_esp * costo
+cat("Costo esperado en pruebas fallidas: $" , round(cost_esp, 2), "\n")
+
+```
+## Ejercicios Propuestos 3_VA/Geometrica
+
+1.Se lanza una moneda hasta obtener la primera cara.
+
+-   a)  ¿Cuál es la probabilidad de necesitar exactamente 5 lanzamientos?
+```{r}
+#Parametro
+p = 0.5
+
+prob_5 = dgeom(4, prob = p)
+cat("La probabilidad de obtener la primer cara hasta el 5to lanzamiento es" , prob_5)
+
+```
+-   b)  ¿Cuál es la probabilidad de necesitar más de 3 lanzamientos?
+```{r}
+prob_ms3 = 1 - pgeom(2, prob = p)
+cat("La probabilidad de necesitar más de 3 lanzamientos para obtener la primer cara es" , prob_ms3)
+
+```
+-   c)  Calcule la media y varianza del número de lanzamientos.
+```{r}
+media = 1 / p
+varianza = (1 - p) / p^2
+
+cat("Media:", media, "\n")
+cat("Varianza:", varianza, "\n")
+
+```
+2.Un jugador de básquetbol tiene 70% de probabilidad de anotar un tiro libre.
+
+-   a)  ¿Cuál es la probabilidad de que anote en el tercer intento por primera vez?
+```{r}
+#Parametro
+p = 0.70
+
+prob_3i = dgeom(2, prob = p)
+cat("La probabilidad de anotar el tiro en el tercer intento es" , prob_3i)
+
+```
+-   b)  ¿Cuántos intentos se espera que necesite para anotar?
+```{r}
+media_int = 1 / p
+cat("El numero esperados de intentos necesarios para anotar es" , media_int)
+
+```
+-   c)  ¿Cuál es la probabilidad de necesitar entre 2 y 5 intentos?
+```{r}
+prob_2a5 = pgeom(4, prob = p) - pgeom(0, prob = p)
+cat("La probabilidad de necesitar tirar entre 2 y 5 veces para anotar es" , prob_2a5)
+
+```
+3.Una máquina tiene probabilidad 0.02 de producir una pieza defectuosa.
+
+-   a)  Si se inspeccionan las piezas hasta encontrar la primera defectuosa, ¿cuál es el número esperado de inspecciones?
+```{r}
+#Parametro
+p = 0.02
+
+media_ins = 1 / p
+cat("El numero esperado de inspecciones hasta encontrar la pimera pieza defectuosa es de" , media_ins)
+
+```
+-   b)  ¿Cuál es la probabilidad de que la primera pieza defectuosa aparezca después de la pieza número 100?
+```{r}
+prob_despues100 = 1 - pgeom(99, prob = p)
+cat("La probabilidad de que la primer pieza defectuosa aparezca depues de la pieza número 100 es" , prob_despues100)
+
+```
+-   c)  Demuestre la propiedad de falta de memoria para este problema.
+
+Ambas probabilidades deben ser similares. Esto demuestra que el tiempo de espera futuro no depende del tiempo que ya ha transcurrido sin encontrar una pieza defectuosa.
+```{r}
+# Parámetros
+p = 0.02
+s = 100
+t = 20
+nsim = 10000
+
+# Simular tiempos de espera
+T = rgeom(nsim, prob = p) + 1
+
+# Probabilidad condicional simulada
+prob_condicional = mean(T > s + t) / mean(T > s)
+
+# Probabilidad teórica
+prob_teorica = (1 - p)^t
+
+cat("Probabilidad condicional simulada:",
+    prob_condicional, "\n")
+
+cat("Probabilidad teórica:",
+    prob_teorica, "\n")
+
+```
+## Ejercicios Propuestos 3_VA/Poisson
+
+1.Un centro de atención telefónica recibe llamadas siguiendo una distribución de Poisson con una tasa promedio de 6 llamadas por minuto.
+
+- a)  ¿Cuál es la probabilidad de recibir exactamente 4 llamadas en un minuto?
+```{r}
+#Parametro
+lambda = 6
+
+prob_4 = dpois(4, lambda = lambda)
+cat("La probabilidad de recibir exactamente 4 llamadas en un minuto es" , prob_4)
+
+```
+- b)  ¿Cuál es la probabilidad de no recibir ninguna llamada en 30 segundos?
+```{r}
+lambda_30s = 6 * (30 / 60)
+
+prob_0 = dpois(0, lambda = lambda_30s)
+cat("La probabilidad de no recibir ni una llamada en 30 segundos es" , prob_0)
+
+```
+- c)  ¿Cuál es el número esperado de llamadas en una hora?
+```{r}
+llamXhora = 6 * 60
+cat("El numero esperado de llamadas en una hora es de" , llamXhora)
+
+```
+- d)  ¿Cuál es la probabilidad de recibir entre 8 y 12 llamadas (inclusive) en dos minutos?
+```{r}
+lambda_2 = 6 * 2
+prob_8a12 = ppois(12, lambda = lambda_2) -
+            ppois(7, lambda = lambda_2)
+cat("La probabilidad de recibir entre 8 y 12 llamadas en 2 minutos es" , prob_8a12)
+
+```
+2.Una línea de producción tiene en promedio 1.5 defectos por cada 100 productos fabricados.
+
+- a)  Si se fabrican 500 productos, ¿cuál es la probabilidad de tener exactamente 8 defectos?
+```{r}
+# Parámetros
+t_def = 1.5 / 100
+n_prod = 500
+lambda = t_def * n_prod
+
+prob_8 = dpois(8, lambda = lambda)
+cat("La probabilidad de tener excatamente 8 defectos en 500 productos es" , prob_8)
+
+```
+- b)  ¿Cuál es la probabilidad de tener 10 o más defectos en 500 productos?
+```{r}
+prob_10_ms = 1 - ppois(9, lambda = lambda)
+cat("La probabilidad de tener 10 o más defectos en 500 productos es" , prob_10_ms)
+
+```
+- c)  ¿Cuántos productos se deben fabricar para que la probabilidad de tener al menos un defecto sea de 0.95?
+```{r}
+n_xprod = ceiling(-log(1 - 0.95) / t_def)
+cat ("Para tener una probabilidad de 0.95 es necesario elaborar" , n_xprod , "productos")
+
+```
+- d)  Si la empresa mejora el proceso y reduce los defectos a 1.2 por cada 100 productos, ¿cuál sería la nueva probabilidad de tener 10 o más defectos en 500 productos?
+```{r}
+nv_t = 1.2 / 100
+lambda_nv = nv_t * n_prod
+
+prob_10_msnv = 1 - ppois(9, lambda = lambda_nv)
+cat("La probabilidad de tener 10 o más defectos en 500 productos es" , prob_10_msnv)
+
+```
+3.El servicio de urgencias de un hospital recibe pacientes según un proceso de Poisson con una tasa promedio de 2.5 pacientes por hora durante la noche.
+
+- a)  ¿Cuál es la probabilidad de que lleguen exactamente 3 pacientes en una hora?
+```{r}
+#Parametro
+lambda = 2.5
+
+prob_3 = dpois(3, lambda = lambda)
+cat("La probabilidad de que lleguen exactamente 3 pacientes en una hora es" , prob_3)
+
+```
+- b)  ¿Cuál es la probabilidad de que no llegue ningún paciente en 2 horas consecutivas?
+```{r}
+lambda_2 = 2.5 * 2
+
+prob_0 = dpois(0, lambda = lambda_2)
+cat("La probabilidad de que no llegue ningun paciente en dos hora es" , prob_0)
+
+```
+
+- c)  El hospital tiene capacidad para atender 8 pacientes por turno de 4 horas. ¿Cuál es la probabilidad de superar esta capacidad?
+```{r}
+# Parámetros
+lambda_t = 2.5 * 4
+capacidad = 8
+
+prob_s = 1 - ppois(capacidad, lambda = lambda_t)
+cat("La probabilidad de que se atiendan más de 8 pacientes en un turno es de" , prob_s)
+
+```
+
+- d)  ¿Cuál debería ser la capacidad mínima para que la probabilidad de saturación sea menor al 10% en un turno de 4 horas?
+```{r}
+# Parámetros
+prob_m = 0.90
+
+cap_min = qpois(prob_m, lambda = lambda_t)
+prob_s_min = 1 - ppois(cap_min, lambda = lambda_t)
+
+cat("Para que en un turno la probabilidad de saturación sea menor al 10% con el menor numero 
+    de pacientes, necesitamos" , cap_min , "pacientes. Con los que" , prob_s_min , "< 0.10")
+
+```
+
+
+4.Implementa una verificación completa del Teorema Central del Límite para una distribución Poisson con =7.
+```{r}
+
+```
+
+
+5.Verifica por simulación que si X1Poisson(3.5) y X2Poisson(2.8) son independientes, entonces X1+X2Poisson(6.3).
+
+- a)  Generar 10,000 muestras de cada distribución y calcule su suma
+```{r}
+# Parámetros
+nsim = 10000
+
+X1 = rpois(nsim, lambda = 3.5)
+X2 = rpois(nsim, lambda = 2.8)
+
+S = X1 + X2
+head(S)
+
+```
+
+- b)  Comparar las estadísticas de la suma con una Poisson(6.3) directa
+```{r}
+Z = rpois(nsim, lambda = 6.3)
+
+cat("Suma de X1 + X2\n" , 
+    "Media:", mean(S), ". Varianza:", var(S))
+
+cat("\nPoisson directa\n", "Media:", mean(Z), ". Varianza:", var(Z))
+
+par(mfrow = c(1, 2))
+hist(S , probability = TRUE, breaks = 20, col = "#B2FFF6" , main = "Suma X1 + X2", xlab = "Eventos")
+hist(Z, probability = TRUE, breaks = 20, col = "#FFC0CB" , main = "Poisson(6.3)", xlab = "Eventos")
+par(mfrow = c(1, 1))
+
+```
+- c)  Extienda la verificación a la suma de 4 variables Poisson independientes
+```{r}
+#Parametro
+lambdas <- c(1.5, 2, 2.8, 3)
+lambda_t <- sum(lambdas)
+
+muestras <- lapply(lambdas, function(lambda){rpois(nsim, lambda)})
+
+S4 <- Reduce(`+`, muestras)
+Z <- rpois(nsim, lambda_t)
+
+cat("Suma de variables Poisson\n" , "Media:", mean(S4), "\nVarianza:", var(S4), "\n\n")
+
+cat("Poisson directa\n" , "Media:", mean(Z), "\nVarianza:", var(Z), "\n")
+
+```
+6.Un sitio web recibe en promedio 15 visitantes por minuto durante las horas pico. El servidor puede manejar hasta 25 solicitudes simultáneas sin degradación del rendimiento.
+
+- a)  ¿Cuál es la probabilidad de que en un minuto el servidor experimente degradación?
+```{r}
+#Parámetros
+lambda = 15
+cap = 25
+
+prob_deg = 1 - ppois(cap, lambda)
+cat("La probabilidad de que el rendimiento del servidor se degrade en un minuto es" , prob_deg)
+
+```
+- b)  Si se duplica la capacidad del servidor (50 solicitudes), ¿cómo cambia la probabilidad de degradación?
+```{r}
+#Parametro
+cap_nv = 50
+
+prob_deg_nv = 1 - ppois(cap_nv, lambda)
+cat("La probabilidad de que el rendimiento del servidor se degrade en un minuto con el 
+    doble de capacidad es" , prob_deg_nv)
+
+```
+- c)  ¿Cuál sería la capacidad óptima del servidor para que la probabilidad de degradación sea menor al 1%?
+```{r}
+#Parametro
+prob_ob = 0.99
+
+cap_op = qpois(prob_ob, lambda)
+prob_deg_op = 1 - ppois(cap_op, lambda)
+
+cat("La capacidad optima del servidor para que la probabilidad de degradación sea menor al 1%
+    es", cap_op, ". Con la cual" , round(prob_deg_op,4) , "< 0.01")
+
+```
+- d)  Simule el comportamiento del servidor durante una hora (60 minutos) y calcule el porcentaje de tiempo con degradación.
+```{r}
+#Parametro
+mins = 60
+
+sol = rpois(mins, lambda)
+deg = sol > cap
+
+por_deg = mean(deg) * 100
+
+cat("Minutos con degradación:",
+    sum(deg), "\n")
+
+cat("Porcentaje de tiempo con degradación:",
+    por_deg, "%\n")
+
+df_serv = data.frame( min = 1:mins, sol = sol, estado = ifelse(deg, "Degradación", "Normal"))
+
+library(ggplot2)
+ggplot(df_serv, aes(x = min, y = sol, fill = estado)) +
+  geom_col(fill = "#FFC0CB") + geom_hline(yintercept = cap, color = "red", linetype = "dashed", linewidth = 1) +
+
+  labs(title = "Simulación del comportamiento del servidor",
+    x = "Minuto", y = "Solicitudes recibidas") +
+    theme_bw()
+
+```
+
+
+7.Una tienda registra que el número de cierto producto vendido por día sigue una distribución Poisson con =8.
+
+- a)  Si la tienda mantiene un inventario de 12 unidades al inicio del día, ¿cuál es la probabilidad de quedarse sin existencias?
+```{r}
+# Parámetros
+lambda = 8
+inv = 12
+
+prob_ag = 1 - ppois(inv, lambda)
+cat("La probabilidad de que se agoten las 12 unidades es" , prob_ag)
+
+```
+
+- b)  ¿Cuántas unidades debe tener para que la probabilidad de agotarse sea menor al 5%?
+```{r}
+# Parámetros
+prob_ob = 0.95
+
+inv_min = qpois(prob_ob, lambda)
+prob_ag5 = 1 - ppois(inv_min, lambda)
+
+cat("El número de unidades necesarias en el inventario para que la probabilidad de agotarse
+sea menor al 5% es", inv_min, ". Con el cual" , prob_ag5 , "< 0.05")
+
+```
+
+- c)  Calcule el costo esperado diario si:
+    -   Cada unidad no vendida cuesta \$2 mantenerla en inventario
+    -   Cada venta perdida por falta de stock cuesta \$15
+    -   El costo de adquisición es \$10 por unidad
+```{r}
+#Parametros
+set.seed(123)
+nsim = 10000
+dem = rpois(nsim, lambda)
+
+cos_adq = 10 * inv
+cos_man = 2 * pmax(inv - dem, 0)
+cos_vp = 15 * pmax(dem - inv, 0)
+
+cos_t = cos_adq + cos_man + cos_vp
+cos_esp = mean(cos_t)
+
+cat("Costo de adquisición:" , cos_adq, "\n 
+    Costo de mantenimiento promedio:" , mean(cos_man), "\n 
+    Costo de ventas perdidas promedio:" , mean(cos_vp), "\n")
+
+cat("El costo total esperado por dia es" , cos_esp)
+
+```
+
+- d)  Determine el nivel óptimo de inventario que minimiza el costo total esperado.
+```{r}
+#Parametro
+niv = 0:15
+
+cost = sapply(niv, function(Q) {
+  adq = 10 * Q
+  man = 2 * pmax(Q - dem, 0)
+  vp = 15 * pmax(dem - Q, 0)
+
+  cos_t = adq + man + vp 
+  mean(cos_t)})
+
+df_cos = data.frame(
+  inv = niv, cos_esp = cost)
+in_op = which.min(df_cos$cos_esp)
+inv_op = df_cos$inv[in_op]
+cos_min = df_cos$cos_esp[in_op]
+
+cat("El inventario óptimo seria", inv_op, ", Para que el costo mínimo esperado sea de", cos_min)
+
+ggplot(df_cos, aes(x = inv, y = cos_esp)) +
+  geom_line(linewidth = 1, col = "#B2FFF6" ) + geom_point(size = 2 , col = "#FFC0CB") +
+  geom_vline(
+    xintercept = inv_op,
+    color = "red",
+    linetype = "dashed") +
+
+  labs(title = "Optimización del inventario", x = "Unidades en inventario", y = "Costo esperado diario ($)") +
+  theme_bw()
+
+```
+
+
+## Ejercicios Propuestos 3_VA/Uniforme discreta
+
+1.Una urna contiene 8 bolas numeradas del 1 al 8. Se extrae una bola al azar. Calcule la probabilidad de obtener un número par.
+```{r}
+#Parametros
+n <- 8
+par <- 4
+
+prob_par <- par / n
+cat("La probabilidad de obtener un número par es" , prob_par)
+
+```
+2.En un juego, se selecciona aleatoriamente un número entero entre 5 y 15 (inclusive). Calcule la media y la varianza de esta distribución.
+```{r}
+#Parametros
+val <- 5:15
+
+media <- mean(val)
+var <- sum((val - media)^2) / length(val)
+cat("La media de la distrubución es", media , "y la varianza de" , var)
+
+```
+3.Simule 500 observaciones de una distribución uniforme discreta en {0, 1, 2, 3, 4} y compare las frecuencias observadas con las teóricas.
+```{r}
+#Parametros
+set.seed(123)
+val <- 0:4
+
+m <- sample(val , size = 500, replace = TRUE)
+
+frec <- table(
+  factor(m, levels = val))
+
+frec_teo <- rep(500 / 5, 5)
+
+com <- data.frame(Valor = val,
+  Observada = as.numeric(frec),
+  Teorica = frec_teo)
+
+com
+
+```
