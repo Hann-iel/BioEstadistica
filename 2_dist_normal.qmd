@@ -1,0 +1,301 @@
+---
+title: "Tarea Distribución Normal"
+subtitle: "Johan Danniel Díaz Jardínez"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    df-print: paged
+    theme: cosmo
+    fontsize: 1.1rem
+    grid:
+      sidebar-width: 250px
+      body-width: 950px
+      margin-width: 250px
+      gutter-width: 1.5rem
+---
+
+```{=html}
+<style>
+main.content {
+text-align: justify}
+</style>
+```
+
+
+
+```{r setup, include=FALSE}
+library(ggplot2)
+library(dplyr)
+library(gridExtra)
+library(knitr)
+library(kableExtra)
+library(moments)
+```
+:::
+
+## Ejercicios Propuestos
+
+
+::: {#exr-altura}
+
+### Análisis de Altura de Estudiantes
+
+Las alturas de estudiantes universitarios siguen una distribución normal con media $\mu = 170 cm$ y desviación estándar $\sigma = 8 cm$.
+
+1. Simula una muestra de 500 estudiantes
+2. Calcula la media, mediana y desviación estándar muestral
+3. ¿Qué porcentaje de estudiantes mide más de 180 cm?
+4. ¿Cuál es la altura del estudiante en el percentil 25?
+5. Crea un histograma de la muestra con la densidad teórica superpuesta
+
+```{r}
+mu <- 170
+sigma <- 8
+
+x <- rnorm(500, mu, sigma)
+
+c(media = mean(x), mediana = median(x), desv_est = sd(x))
+
+p180 <- 1 - pnorm(180, mu, sigma) 
+cat("El porcentaje de estudiantes que mide más de 180 cm es", round(p180 * 100, 2), "%\n")
+cat("Proporción muestral:", round(mean(x > 180) * 100, 2), "%\n")
+
+ 
+cat("Percentil 25 teórico:", round(qnorm(0.25, mu, sigma), 2), "cm\n")
+cat("Percentil 25 muestral:", round(quantile(x, 0.25), 2), "cm\n")
+
+
+ggplot(data.frame(x), aes(x)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 30,
+                 fill = "lightblue", color = "black", alpha = 0.7) +
+  stat_function(fun = dnorm, args = list(mean = mu, sd = sigma),
+                color = "red", linewidth = 1.5) +
+  labs(title = "Altura de estudiantes: muestra vs densidad teórica",
+       x = "Altura (cm)", y = "Densidad") 
+```
+:::
+
+---
+
+
+::: {#exr-temperatura}
+
+### Control de Temperatura Industrial 
+
+Un proceso industrial debe mantener la temperatura a 350°C ± 10°C. Las temperaturas siguen $N(350, 5^2)$.
+
+
+1. Simular un día de producción (1000 mediciones)
+2. ¿Qué porcentaje del tiempo la temperatura está fuera de especificación?
+3. Si el proceso se descentra a $\mu = 355°C$, ¿cómo cambia la calidad?
+4. ¿Qué $\sigma$ se necesita para tener 99.9% de productos dentro de especificación?
+```{r}
+mu <- 350
+sigma <- 5
+li <- 340
+ls <- 360
+
+temp <- rnorm(1000, mu, sigma)
+mean(temp); sd(temp)
+
+p_fuera <- 1 - (pnorm(ls, mu, sigma) - pnorm(li, mu, sigma))  
+cat("El porcentaje del tiempo teórico fuera de especificación es", round(p_fuera * 100, 2), "%\n")
+cat("El porcentaje del tiempo simulado fuera de especificación es", round(mean(temp < li | temp > ls) * 100, 2), "%\n")
+
+mu2 <- 355
+p_fuera2 <- 1 - (pnorm(ls, mu2, sigma) - pnorm(li, mu2, sigma)) 
+cat("Con mu = 355 fuera de especificación:", round(p_fuera2 * 100, 2), "%\n")
+cat("  Por debajo de 340:", round(pnorm(li, mu2, sigma) * 100, 3), "%\n")
+cat("  Por encima de 360:", round((1 - pnorm(ls, mu2, sigma)) * 100, 2), "%\n")
+
+sigma_nec <- 10 / qnorm(0.9995)
+cat("La sigma necesaria para tener 99.9% de productos dentro de especificación es", round(sigma_nec, 3), "°C\n")     
+
+pnorm(ls, mu, sigma_nec) - pnorm(li, mu, sigma_nec)
+
+x_seq <- seq(325, 380, length.out = 1000)
+df <- rbind(
+  data.frame(x = x_seq, y = dnorm(x_seq, 350, 5), proceso = "Centrado (μ = 350)"),
+  data.frame(x = x_seq, y = dnorm(x_seq, 355, 5), proceso = "Descentrado (μ = 355)"))
+ggplot(df, aes(x, y, color = proceso)) +
+  geom_line(linewidth = 1.2) +
+  geom_vline(xintercept = c(li, ls), linetype = "dashed") +
+  labs(title = "Efecto del descentrado del proceso", x = "Temperatura (°C)", y = "f(x)") 
+```
+:::
+
+---
+
+
+::: {#exr-ventas}
+
+### Análisis de Ventas Mensuales
+
+Las ventas mensuales de una tienda siguen $N(50000, 12000^2)$ pesos.
+
+**Tareas**:
+
+1. Simula las ventas de 24 meses
+2. ¿Cuál es la probabilidad de tener ventas superiores a 60,000 pesos?
+3. ¿En cuántos meses se espera tener ventas por debajo de 30,000 pesos?
+4. Calcula el rango intercuartílico de las ventas
+5. Si la meta es superar 45,000 pesos, ¿qué porcentaje de meses se cumple?
+```{r}
+mu <- 50000; sigma <- 12000
+
+ventas <- rnorm(24, mu, sigma)
+round(ventas)
+
+prob6 <- 1 - pnorm(60000, mu, sigma)
+cat('La probabilidad de tener ventas superiors a 60000 pesos es', prob6, "\n")
+
+p30 <- pnorm(30000, mu, sigma)                  
+esperados <- 24 * p30                                       
+cat("Número esperado de meses con ventas menores a 30000:", 24 * p30, "\n")
+cat("Meses observados en la simulación:", sum(ventas < 30000), "\n")
+
+q <- qnorm(c(0.25, 0.75), mu, sigma)
+q; diff(q)                                      
+IQR(ventas)                                     
+
+porcentaje_obs <- sum(ventas > 45000) / 24 * 100
+cat("El porcentaje observado de meses que cumplen la meta es",
+    round(porcentaje_obs, 2), "%\n")
+```
+:::
+
+---
+
+
+::: {#exr-baterias}
+
+### Tiempo de Vida de Baterías 
+
+La duración de baterías sigue $N(1200, 150^2)$ horas.
+
+
+1. Simula la vida útil de 800 baterías
+2. ¿Qué garantía (en horas) cubre al 95% de las baterías?
+3. Si se venden 10,000 baterías con garantía de 900 horas, ¿cuántas se espera que fallen?
+4. Compara la media y mediana de tu simulación con los valores teóricos
+5. ¿Cuál es el percentil 10 de la distribución?
+
+```{r}
+mu <- 1200; sigma <- 150
+
+bat <- rnorm(800, mu, sigma)
+
+g <- qnorm(0.05, mu, sigma)                   
+cat('La garantía que cubre al 95% de baterias es', round(g),'horas','\n')
+
+p_falla <- pnorm(900, mu, sigma)                
+esperadas <- 10000 * p_falla    
+cat('Se espera que fallen', round(esperadas), 'de las 10,000 baterias', '\n')
+
+data.frame(estadistico = c("Media", "Mediana"),
+           simulado = c(mean(bat), median(bat)),
+           teorico = c(mu, mu))
+
+p10 <- qnorm(0.10, mu, sigma)
+cat('El percentil 10 es', p10)
+```
+:::
+
+---
+
+::: {#exr-errores_medicion}
+
+
+### Análisis de Errores de Medición
+
+Los errores de un instrumento de medición siguen $N(0, 2.5^5)$ unidades.
+
+
+1. Simula 1000 mediciones
+2. ¿Qué porcentaje de errores está entre -5 y +5 unidades?
+3. Calcula la probabilidad de que un error sea mayor a 6 unidades en valor absoluto
+4. Si se considera "preciso" un error ≤ 3 unidades, ¿qué porcentaje de mediciones son precisas?
+5. Verifica que la distribución es simétrica alrededor de 0
+```{r}
+sigma <- 2.5
+
+err <- rnorm(1000, 0, sigma)
+
+porc_5 <- pnorm(5, 0, sigma) - pnorm(-5, 0, sigma)
+cat("El porcentaje de errores entre -5 y +5 unidades es",round(porc_5, 2), "%\n")
+
+prob_6 <- 2 * (1 - pnorm(6, 0, sigma))
+cat("La probabilidad de que un error tenga un valor absoluto mayor a 6 unidades es",round(prob_6, 4), "\n")
+
+porc_precisas <- pnorm(3, 0, sigma) - pnorm(-3, 0, sigma)        
+cat("El porcentaje de mediciones precisas es", round(porc_precisas, 2), "%\n")
+
+library(moments)
+cat("Coeficiente de asimetría:",round(skewness(err), 4), "\n")
+cat("Media:",round(mean(err), 4),"- Mediana:",round(median(err), 4), "\n")    
+
+ggplot(data.frame(err), aes(err)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 40,
+                 fill = "lightblue", color = "black", alpha = 0.7) +
+  stat_function(fun = dnorm, args = list(mean = 0, sd = sigma),
+                color = "red", linewidth = 1.5) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  labs(title = "Errores de medición", x = "Error", y = "Densidad")
+```
+:::
+
+---
+
+::: {#exr-examen_corporativo}
+
+### Puntuaciones de Examen Comparativo 
+
+Dos grupos toman el mismo examen. Grupo A: $N(75, 10^2)$, Grupo B: $N(82, 8^2)$.
+
+
+1. Simula 200 estudiantes de cada grupo
+2. ¿Qué porcentaje de estudiantes del Grupo A supera la media del Grupo B?
+3. ¿Cuál es la probabilidad de que un estudiante del Grupo B tenga puntuación menor a 70?
+4. Compara las distribuciones visualmente
+5. ¿A partir de qué puntuación está el 10% superior de cada grupo?
+```{r}
+A <- rnorm(200, 75, 10)
+B <- rnorm(200, 82, 8)
+
+porc_A <- mean(A > 82) * 100
+cat("El porcentaje de estudiantes del Grupo A que supera la media del Grupo B es",
+    round(porc_A, 2), "\n")
+
+prob_B70 <- pnorm(70, 82, 8)
+cat("La probabilidad de que un estudiante del Grupo B obtenga una puntuación menor a 70 es",
+    round(prob_B70, 4), "\n")
+
+cat("En la simulación, el porcentaje de estudiantes del Grupo B con puntuación menor a 70 es",
+    round(mean(B < 70) * 100, 2), "\n")
+
+p90_A <- qnorm(0.90, 75, 10)
+p90_B <- qnorm(0.90, 82, 8)
+
+cat("El 10% superior del Grupo A comienza a partir de",
+    round(p90_A, 2), "puntos\n")
+cat("El 10% superior del Grupo B comienza a partir de",
+    round(p90_B, 2), "puntos\n")
+
+df <- data.frame(
+  puntaje = c(A, B),
+  grupo = rep(c("A", "B"), each = 200))
+
+ggplot(df, aes(puntaje, fill = grupo, color = grupo)) +
+  geom_density(alpha = 0.3, linewidth = 1.2) +
+  labs(title = "Comparación de puntuaciones: Grupo A vs Grupo B",
+    x = "Puntuación",
+    y = "Densidad")
+
+ggplot(df, aes(grupo, puntaje, fill = grupo)) +
+  geom_boxplot(alpha = 0.6) +
+  labs(title = "Boxplot por grupo", x = "Grupo", y = "Puntuación")
+```
+:::
